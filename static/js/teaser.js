@@ -3,6 +3,7 @@ import { createCurtain } from "../assets/trajectories/shared/curtain.js?v=202610
 const hero = document.querySelector(".teaser");
 const video = hero.querySelector(".teaser-video");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const mobile = matchMedia("(max-width: 768px), (pointer: coarse)").matches;
 const assets = new URL("../assets/teaser/", import.meta.url);
 let visible = false;
 let preparation;
@@ -81,7 +82,7 @@ function makePlayback(poster, draw, setSource, curtain) {
     const playing = visible && !document.hidden && !motion.matches;
     if (playing && !started) {
       started = true;
-      video.src = new URL("comparison.mp4?v=20261015-matrix35", assets);
+      video.src = new URL(mobile ? "comparison-mobile.mp4?v=20261118" : "comparison.mp4?v=20261015-matrix35", assets);
       video.load();
     }
     if (playing) video.play().catch((error) => {
@@ -102,8 +103,13 @@ function makePlayback(poster, draw, setSource, curtain) {
 
 async function prepareTeaser() {
   const atlas = await fetch(new URL("atlas.json?v=20261015-matrix35", assets)).then((response) => response.json());
+  if (mobile) {
+    atlas.tile_size /= 3;
+    atlas.human_y /= 3;
+    atlas.simulation_y /= 3;
+  }
   const poster = new Image();
-  poster.src = new URL("comparison-poster.jpg?v=20261015-matrix35", assets);
+  poster.src = new URL(mobile ? "comparison-mobile-poster.jpg?v=20261118" : "comparison-poster.jpg?v=20261015-matrix35", assets);
   await poster.decode();
   const canvas = hero.querySelector(".teaser-matrix");
   const context = canvas.getContext("2d");
@@ -113,7 +119,7 @@ async function prepareTeaser() {
   const draw = () => drawComparison(context, source, atlas, layout, fraction);
   const resize = () => {
     layout = matrixLayout(atlas);
-    const ratio = Math.min(devicePixelRatio, 2);
+    const ratio = Math.min(devicePixelRatio, mobile ? 1 : 2);
     canvas.width = Math.round(layout.width * ratio);
     canvas.height = Math.round(layout.height * ratio);
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
